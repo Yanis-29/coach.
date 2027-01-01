@@ -1,0 +1,12 @@
+{
+  "name": "coach-velo-trail",
+  "private": true,
+  "description": "Coach vélo, trail et backyard sur téléphone",
+  "scripts": {
+    "test": "node --test tests/logic.test.js",
+    "start": "python3 -m http.server 8000"
+  },
+  "devDependencies": {
+    "jszip": "3.10.1"
+  }
+}

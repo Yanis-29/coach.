@@ -1,0 +1,96 @@
+# Coach vélo, trail et backyard
+
+[![tests](https://github.com/Yanis-29/coach./actions/workflows/tests.yml/badge.svg)](https://github.com/Yanis-29/coach./actions/workflows/tests.yml)
+
+Une application de coaching pensée pour le téléphone : on choisit un objectif, on suit un plan d’entraînement jour par jour. Sans compte et sans serveur, les données restent sur l’appareil.
+
+La version de ce dépôt propose un événement commun, une **backyard** le samedi 27 février 2027 à 16 h, avec un compte à rebours. Après le départ, il affiche la boucle en cours et le temps avant la suivante.
+
+| Accueil | Aujourd’hui | Planning | Sorties |
+|:-:|:-:|:-:|:-:|
+| <img src="docs/captures/accueil.png" width="200" alt="Écran d’accueil"> | <img src="docs/captures/aujourdhui.png" width="200" alt="Séance du jour"> | <img src="docs/captures/planning.png" width="200" alt="Planning de la semaine"> | <img src="docs/captures/sorties.png" width="200" alt="Import des sorties"> |
+
+*Captures réalisées avec des données inventées.*
+
+## Fonctionnalités
+
+- **Compte à rebours** de l’événement, puis compteur de boucles.
+- Objectif **backyard**, **trail** ou **vélo**, avec les jours d’entraînement de son choix (3 à 6).
+- Plan adapté au niveau : à partir des sorties importées, ou de deux questions si on n’en a aucune.
+- Séances du jour et du lendemain ; on peut les noter faites ou pas faites, les déplacer ou les annuler.
+- Import **Strava** et **Garmin** (ZIP, CSV, GPX, FIT), ou ajout d’une sortie à la main.
+- Graphiques d’heures, de dénivelé et de charge ; VO2max ; effort ressenti.
+- Thème clair et sombre.
+
+## Lancer l’application
+
+```bash
+git clone https://github.com/Yanis-29/coach.
+cd coach.
+npm start          # puis ouvrir http://localhost:8000
+```
+
+Il n’y a rien à compiler. Ouvrir `index.html` à travers un serveur suffit.
+
+### Mettre en ligne gratuitement
+
+Avec Netlify : reliez ce dépôt à un projet Netlify (branche `main`). Le fichier [`netlify.toml`](netlify.toml) règle le reste, et chaque envoi sur GitHub met le site à jour.
+
+Avec GitHub Pages : **Settings → Pages → Deploy from a branch → `main` / `(root)`**.
+
+## Importer ses sorties
+
+| Source | Comment exporter | Fichier à importer |
+|---|---|---|
+| Strava | Sur le site : Paramètres → Mon compte → « Télécharger votre compte » | Le ZIP reçu par e-mail, tel quel |
+| Strava, une activité | Page de l’activité → Exporter GPX | Le fichier GPX |
+| Garmin | [Gestion des données Garmin](https://www.garmin.com/en-US/account/datamanagement/) | Le ZIP reçu par e-mail |
+
+Il n’y a pas de synchronisation automatique.
+
+## Le plan backyard
+
+Une backyard, c’est une boucle de 6,7 km à partir à chaque heure pile. Le plan contient :
+
+- des sorties longues en course-marche, qui montent progressivement ;
+- des séances à l’allure de la course (50 à 55 min par boucle, marche comprise) ;
+- des **mini-backyards**, pour répéter la routine de pause et de ravitaillement ;
+- de la marche active et du renforcement ;
+- une semaine allégée de temps en temps et un affûtage avant le jour J.
+
+Les repères (volume, délais de préparation, ravitaillement) s’inspirent de l’article de [Campus Coach sur la préparation d’une backyard](https://campus.coach/blog/preparer-une-backyard). Le calcul exact est propre à ce projet, dans [`logic.js`](logic.js).
+
+## Personnaliser
+
+[`config.js`](config.js) définit l’événement (nom, date, heure de départ et de fin). Supprimez `COACH_EVENT` pour obtenir une application sans événement.
+
+## Structure
+
+```
+index.html        page et styles
+app.js            écrans et sauvegarde
+logic.js          calculs : plan, charge, lecture des fichiers
+config.js         réglages de cette version
+manifest.webmanifest, icon-*.png   installation sur l’écran d’accueil
+tests/            tests des calculs
+docs/             notes de conception et captures
+```
+
+## Tests
+
+```bash
+npm install
+npm test
+```
+
+Les tests n’utilisent que des données fabriquées.
+
+## Vie privée
+
+Les sorties et les réglages sont enregistrés dans le navigateur, sur l’appareil. La page télécharge seulement ses polices (Google Fonts) et la bibliothèque [JSZip](https://stuk.github.io/jszip/) (cdnjs).
+
+## Limites
+
+- Le plan est calculé par des règles simples. Ce n’est pas un avis médical : en cas de douleur ou de doute, arrêtez et voyez un médecin.
+- L’import Strava a été testé avec des fichiers fabriqués, pas encore avec un export réel.
+- L’application est en français uniquement.

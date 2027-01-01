@@ -1,0 +1,9 @@
+node_modules/
+
+# Données personnelles : jamais dans le dépôt
+*.fit
+*.gpx
+*.csv
+*.zip
+*.gz
+coach-sauvegarde-*.json

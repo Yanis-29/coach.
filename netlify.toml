@@ -1,0 +1,3 @@
+# Netlify : rien à compiler, le site est à la racine du dépôt.
+[build]
+  publish = "."
