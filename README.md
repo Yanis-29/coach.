@@ -50,10 +50,10 @@ Il n’y a pas de synchronisation automatique.
 
 ## Le plan backyard
 
-Une backyard, c’est une boucle de 6,7 km à partir à chaque heure pile. Le plan contient :
+Une backyard, c’est une boucle à couvrir à chaque heure pile : 6,7 km dans le format classique, **5 km pour l’événement de cette version**. Le plan contient :
 
 - des sorties longues en course-marche, qui montent progressivement ;
-- des séances à l’allure de la course (50 à 55 min par boucle, marche comprise) ;
+- des séances à l’allure de la course (40 à 45 min par boucle de 5 km, marche comprise) ;
 - des **mini-backyards**, pour répéter la routine de pause et de ravitaillement ;
 - de la marche active et du renforcement ;
 - une semaine allégée de temps en temps et un affûtage avant le jour J.
@@ -62,7 +62,7 @@ Les repères (volume, délais de préparation, ravitaillement) s’inspirent de 
 
 ## Personnaliser
 
-[`config.js`](config.js) définit l’événement (nom, date, heure de départ et de fin). Supprimez `COACH_EVENT` pour obtenir une application sans événement.
+[`config.js`](config.js) définit l’événement (nom, date, longueur de la boucle, heure de départ et de fin). Supprimez `COACH_EVENT` pour obtenir une application sans événement.
 
 ## Structure
 

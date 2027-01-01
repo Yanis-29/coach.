@@ -1,5 +1,9 @@
 # Journal des changements
 
+## 2027-01-01
+- La boucle de l’événement fait 5 km : distances, allure, volume et conseils suivent.
+- Les objectifs déjà enregistrés sont recalculés.
+
 ## 2026-12-31
 - Objectif backyard, avec un événement commun le 27 février 2027 à 16 h.
 - Compte à rebours, puis compteur de boucles après le départ.

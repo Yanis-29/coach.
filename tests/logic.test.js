@@ -389,3 +389,17 @@ test('compte à rebours : avant le départ, puis boucle en cours, puis terminé'
   assert.deepEqual(at('2027-02-27T18:59:30+01:00'), { state: 'running', loop: 3, minutes: 0, seconds: 30 });
   assert.deepEqual(at('2027-03-01T00:00:00+01:00'), { state: 'over' });
 });
+test('boucle de 5 km : distances, allure et volume suivent', () => {
+  const goal = loop => ({ sport: 'backyard', name: 'Backyard', date: '2027-02-27', loops: 8, km: 8 * loop, ascent: 0, days: 4, weekdays: [1, 3, 5, 6], start: '2027-01-01' });
+  const five = C.buildPlan(goal(5), { longest: 90, weekly: 5 }, [], '2027-01-01');
+  const text = five.weeks.flatMap(w => w.sessions.map(s => s.title + ' ' + s.detail)).concat(five.warnings).join('\n');
+  assert.ok(!/6,7/.test(text), 'reste du 6,7 km');
+  assert.match(text, /boucle de 5 km/);
+  assert.match(text, /40 à 45 min par boucle/);
+  assert.match(text, /8:00 à 9:00\/km/);
+  assert.match(five.weeks.at(-1).sessions.at(-1).detail, /8 boucles \(40 km\)/);
+  const std = C.buildPlan(goal(6.706), { longest: 90, weekly: 5 }, [], '2027-01-01');
+  const total = p => p.weeks.reduce((h, w) => h + w.hours, 0);
+  assert.ok(total(five) < total(std), `${total(five)} >= ${total(std)}`);
+  assert.match(std.weeks.at(-1).sessions.at(-1).detail, /6,7 km.*50 à 55 min.*7:30 à 8:10\/km/s);
+});

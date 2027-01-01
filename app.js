@@ -2,6 +2,7 @@
 (() => {
 const C = window.Coach;
 const EVENT = window.COACH_EVENT || null; // objectif commun proposé (version à partager)
+const LOOP = EVENT?.loop || C.LOOP, GUIDE = C.loopGuide(LOOP); // longueur d'une boucle backyard
 const main = document.getElementById('main');
 const sync = document.getElementById('sync');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -155,7 +156,7 @@ function countdownBody() {
   return `<div class="count" role="timer" aria-label="Temps avant le départ">${[[c.days, 'jours'], [c.hours, 'heures'], [c.minutes, 'min'], [c.seconds, 's']].map(([n, l]) => `<div><b>${two(n)}</b><span>${l}</span></div>`).join('')}</div>`;
 }
 const eventCard = line => `<div class="card hero"><span class="muted">${esc(EVENT.label)}</span><h2>${esc(EVENT.name)}</h2><div id="countdown">${countdownBody()}</div><p>${line}</p></div>`;
-const LOOP_LINE = 'Une boucle de 6,7 km à chaque heure pile.';
+const LOOP_LINE = `Une ${GUIDE.name} à chaque heure pile.`;
 if (EVENT) setInterval(() => { const el = document.getElementById('countdown'); if (el) el.innerHTML = countdownBody(); }, 1000);
 const eventWelcome = () => {
   return `${eventCard(LOOP_LINE + ' Préparez-la à votre niveau.')}
@@ -179,7 +180,7 @@ function formCard(v) {
 }
 
 const TIPS = [
-  ['Allure', '50 à 55 min par boucle, marche comprise. Partez bien plus lentement que ce que vous pensez.'],
+  ['Allure', `${GUIDE.lo} à ${GUIDE.hi} min par boucle, marche comprise. Partez bien plus lentement que ce que vous pensez.`],
   ['Pause', 'Toujours la même routine : boire, manger, soigner les pieds, s’asseoir. Revenez au départ 2 min avant l’heure.'],
   ['Manger et boire', '150 à 250 kcal et environ 500 ml par heure, dès la première boucle. Rien de nouveau le jour J.'],
   ['Affaires', 'Chaise, couverture, chaussettes et vêtements secs, crème anti-frottements, lampe frontale. Fin février, il peut faire très froid.'],
@@ -198,7 +199,7 @@ function jour() {
     const plan = left > 0 ? planOf(v) : null;
     if (!mine) h += `<div class="card hero"><span class="muted">${esc(g.name || 'Mon objectif')} · ${date(g.date, { day: 'numeric', month: 'long', year: 'numeric' })}</span>
       <div class="big">${left > 0 ? 'J-' + left : left === 0 ? 'Jour J' : 'Terminé'}</div>
-      <span>${g.sport === 'backyard' ? `${g.loops} boucles de 6,7 km · ${num(g.km)} km · une boucle par heure` : `${num(g.km)} km · ${num(g.ascent)} m D+${plan?.raceHours ? ` · environ ${dur(plan.raceHours * 60)} (estimation grossière)` : ''}`}</span></div>`;
+      <span>${g.sport === 'backyard' ? `${g.loops} boucles de ${num(LOOP)} km · ${num(g.km)} km · une boucle par heure` : `${num(g.km)} km · ${num(g.ascent)} m D+${plan?.raceHours ? ` · environ ${dur(plan.raceHours * 60)} (estimation grossière)` : ''}`}</span></div>`;
     if (left === 0) h += `<div class="card"><h2>C’est aujourd’hui</h2><p>Partez prudemment, mangez et buvez tôt. Bonne course.</p></div>`;
     else if (left < 0) h += mine && eventState().state === 'running' ? '' : `<div class="card"><p>Cet objectif est passé.</p><button class="primary" data-go="objectif">Choisir le prochain</button></div>`;
     else if (plan.error) h += `<div class="note">${esc(plan.error)}</div>`;
@@ -326,8 +327,8 @@ function objectif() {
   const level = !unknown ? '' : (sport === 'velo' ? '' : pick('longest', 'Votre plus longue course récente, marche comprise', p.longest, [[0, 'Je ne cours pas encore'], [20, 'Environ 20 min'], [40, 'Environ 40 min'], [60, 'Environ 1 h'], [90, 'Environ 1 h 30'], [120, 'Environ 2 h'], [180, '3 h ou plus']]))
     + pick('weekly', 'Sport par semaine en ce moment', p.weekly, [[0, 'Rien pour le moment'], [1, 'Environ 1 h'], [2, 'Environ 2 h'], [3, 'Environ 3 h'], [5, 'Environ 5 h'], [7, '7 h ou plus']])
     + '<p class="muted">Vous avez Strava ou Garmin ? <button type="button" data-go="sorties">Importer mes sorties</button></p>';
-  const size = backyard ? pick('loops', 'Nombre de boucles visé', g.loops, [3, 4, 6, 8, 12, 18, 24].map(n => [n, `${n} boucles, ${num(Math.round(n * C.LOOP))} km`]))
-    + '<p class="muted">Une boucle de 6,7 km à chaque heure pile. Pour une première fois, 3 ou 4 boucles sont déjà une belle réussite.</p>'
+  const size = backyard ? pick('loops', 'Nombre de boucles visé', g.loops, [3, 4, 6, 8, 12, 18, 24].map(n => [n, `${n} boucles, ${num(Math.round(n * LOOP))} km`]))
+    + `<p class="muted">${LOOP_LINE} Pour une première fois, 3 ou 4 boucles sont déjà une belle réussite.</p>`
     : `<div class="grid2"><label>Distance (km)<input id="km" type="number" inputmode="decimal" step="any" min="1" max="1000" required value="${val('km', g.km)}"></label>
     <label>Dénivelé (m D+)<input id="ascent" type="number" inputmode="numeric" step="any" min="0" max="30000" required value="${val('ascent', g.ascent)}"></label></div>`;
   const count = names.map((n, i) => ({ i, n: data.acts.filter(a => (new Date(a.date + 'T00:00Z').getUTCDay() + 6) % 7 === i && C.diff(a.date, today()) < 56).length }));
@@ -438,7 +439,7 @@ main.addEventListener('submit', e => {
     const weekdays = [0, 1, 2, 3, 4, 5, 6].filter(i => f.querySelector('#wd' + i).checked);
     if (weekdays.length < 3 || weekdays.length > 6) { notice = 'Cochez entre 3 et 6 jours d’entraînement.'; render(); scrollTo(0, 0); return; }
     const sport = v('sport'), loops = sport === 'backyard' ? +v('loops') : 0;
-    const size = loops ? { loops, km: loops * C.LOOP, ascent: 0 } : { km: +v('km'), ascent: +v('ascent') };
+    const size = loops ? { loops, km: loops * LOOP, ascent: 0 } : { km: +v('km'), ascent: +v('ascent') };
     const goal = { sport, name: v('name'), date: v('date'), ...size, days: weekdays.length, weekdays };
     const profile = { ...data.profile };
     for (const id of ['longest', 'weekly']) if (f.querySelector('#' + id)) profile[id] = +v(id);
@@ -528,6 +529,8 @@ async function start(saved) {
     data = await store.load(); canSave = true; sync.textContent = store.where;
     // L'événement a changé de date : un objectif enregistré avec l'ancienne suit.
     if (EVENT && data.goal?.sport === 'backyard' && data.goal.date === EVENT.formerDate) { data.goal = { ...data.goal, name: EVENT.name, date: EVENT.date }; data.marks = {}; save(); }
+    // Et sa distance, si la longueur de la boucle a changé.
+    if (EVENT && data.goal?.sport === 'backyard' && Math.abs(data.goal.km - data.goal.loops * LOOP) > 0.01) { data.goal = { ...data.goal, km: data.goal.loops * LOOP }; save(); }
   }
   catch { sync.textContent = 'Lecture impossible'; notice = 'Impossible de lire vos données sauvegardées. Rien ne sera modifié. Rouvrez la page quand le réseau revient.'; }
   render();

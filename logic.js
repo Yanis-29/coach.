@@ -170,7 +170,7 @@ C.raceHours = (goal, vo2) => {
   return effort / (v / 3.5 * f);
 };
 
-C.LOOP = 6.706; // km, une boucle de backyard
+C.LOOP = 6.706; // km, boucle standard ; un événement peut en choisir une autre (goal.km / goal.loops)
 // Compte à rebours de l'événement ; après le départ, la boucle en cours (une par heure).
 C.countdown = (start, end, now) => {
   const before = Date.parse(start) - now;
@@ -182,7 +182,14 @@ C.countdown = (start, end, now) => {
   const t = Math.ceil((3600000 - (-before % 3600000)) / 1000);
   return { state: 'running', loop: Math.floor(-before / 3600000) + 1, minutes: Math.floor(t / 60), seconds: t % 60 };
 };
-const LOOP_PACE = 'Visez 50 à 55 min par boucle de 6,7 km (7:30 à 8:10/km, marche comprise) : il reste 5 à 10 min pour manger, boire et souffler.';
+const fr = n => String(Math.round(n * 10) / 10).replace('.', ',');
+// Une boucle par heure : durée et allure conseillées selon sa longueur.
+C.loopGuide = km => {
+  const [lo, hi] = km > 6 ? [50, 55] : [Math.round(km * 8), Math.round(km * 9)];
+  const pace = min => { const s = Math.round(min * 60 / km / 10) * 10; return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  const range = `${pace(lo)} à ${pace(hi)}/km`;
+  return { lo, hi, range, name: `boucle de ${fr(km)} km`, text: `Visez ${lo} à ${hi} min par boucle de ${fr(km)} km (${range}, marche comprise) : il reste ${60 - hi} à ${60 - lo} min pour manger, boire et souffler.` };
+};
 const FUEL = 'À chaque pause, mangez (150 à 250 kcal par heure) et buvez (environ 500 ml par heure).';
 const pace = kmh => { const s = Math.round(3600 / kmh); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
@@ -255,7 +262,9 @@ C.buildPlan = (goal, profile, acts, today, marks = {}) => {
   const startHours = !recent && Number.isFinite(profile.weekly) ? r1(clamp(profile.weekly, 1.5, days * 2.5))
     : r1(Math.max(Math.min(3.5, days * 0.8), Math.min(recent, days * 2.5)));
   const raceHours = C.raceHours(goal, profile.vo2max);
-  const ideal = backyard ? clamp(3.5 + goal.loops * 0.42, 4, 12) : goal.sport === 'velo' ? Math.min(5 + raceHours * 1.1, 16) : Math.min(4 + raceHours * 0.8, 14);
+  const guide = backyard ? C.loopGuide(goal.km / goal.loops) : null;
+  const eq = backyard ? Math.round(goal.km / C.LOOP * 10) / 10 : 0; // en boucles standard : repères des coachs
+  const ideal = backyard ? clamp(3.5 + eq * 0.42, 4, 12) : goal.sport === 'velo' ? Math.min(5 + raceHours * 1.1, 16) : Math.min(4 + raceHours * 0.8, 14);
   const peakHours = Math.max(startHours, Math.min(ideal, days * 2.5));
   const say = describer(goal, profile);
   const offsets = picked || { 3: [1, 3, 6], 4: [1, 3, 5, 6], 5: [1, 2, 3, 5, 6], 6: [1, 2, 3, 4, 5, 6] }[days];
@@ -267,7 +276,7 @@ C.buildPlan = (goal, profile, acts, today, marks = {}) => {
   const covered = acts.reduce((d, a) => a.date <= today && a.date > d ? a.date : d, '');
   let missed = null;
   const m = n >= 3 ? n - 2 : n - 1; // semaines avant l'affûtage
-  const longCap = backyard ? clamp(goal.loops * 36, 60, 270) : goal.sport === 'velo' ? clamp(raceHours * 60 * 0.85, 120, 360) : clamp(raceHours * 60 * 0.8, 75, 270);
+  const longCap = backyard ? clamp(eq * 36, 60, 270) : goal.sport === 'velo' ? clamp(raceHours * 60 * 0.85, 120, 360) : clamp(raceHours * 60 * 0.8, 75, 270);
   const other = goal.sport === 'velo' ? 'course' : 'velo';
   const main = goal.sport === 'velo' ? 'velo' : 'course';
   const name = s => s === 'velo' ? 'Vélo' : 'Footing';
@@ -309,16 +318,16 @@ C.buildPlan = (goal, profile, acts, today, marks = {}) => {
       const specific = phase === 'Développement' || phase === 'Spécifique';
       // Mini-backyard une semaine sur deux, la plus grosse juste avant l'affûtage.
       const practice = specific && (m - 1 - i) % 2 === 0
-        ? Math.min(Math.floor(Math.min(reach, total * 0.7) / 50), clamp(Math.ceil(goal.loops / 2), 2, 6)) - (i < m - 1 ? 1 : 0) : 0;
+        ? Math.min(Math.floor(Math.min(reach, total * 0.7) / guide.lo), clamp(Math.ceil(goal.loops / 2), 2, 6)) - (i < m - 1 ? 1 : 0) : 0;
       const long = practice >= 2 ? practice * 60 : Math.max(40, Math.min(total * 0.5, reach, longCap));
       const hard = Math.min(long, clamp(total * 0.2, 30, 60)), easy = Math.min(long, clamp((total - long - hard) / (days - 2), 25, 90));
       const walk = level && profile.longest < 40 && longestRun <= 30 ? '1 min de course, 2 min de marche (puis davantage de course quand c’est facile)' : longestRun < 45 ? '4 min de course, 1 min de marche' : longestRun < 90 ? '8 min de course, 2 min de marche' : 'courez, et marchez les côtes';
       offsets.forEach((off, k) => {
         const run = (kind, title, min, detail) => add(off, kind, 'course', title, min, detail);
         if (k === longAt && practice >= 2) run('longue', `Mini-backyard : ${practice} boucles`, long,
-          `Une boucle de 6,7 km à chaque heure pile, ${practice} fois. ${LOOP_PACE} ${FUEL} Mêmes affaires et même routine que le jour J.${goal.loops >= 12 && phase === 'Spécifique' ? ' Faites-la en soirée, à la frontale.' : ''}`);
+          `Une ${guide.name} à chaque heure pile, ${practice} fois. ${guide.text} ${FUEL} Mêmes affaires et même routine que le jour J.${goal.loops >= 12 && phase === 'Spécifique' ? ' Faites-la en soirée, à la frontale.' : ''}`);
         else if (k === longAt) run('longue', 'Sortie longue course-marche', long, `Très tranquille : ${walk}. Mangez et buvez toutes les 30 à 40 min.`);
-        else if (k === hardAt && phase !== 'Récupération') run('allure', 'Allure de boucle', hard, `10 min faciles, puis l’allure de la course : 7:30 à 8:10/km, marche comprise. Elle doit paraître très facile.`);
+        else if (k === hardAt && phase !== 'Récupération') run('allure', 'Allure de boucle', hard, `10 min faciles, puis l’allure de la course : ${guide.range}, marche comprise. Elle doit paraître très facile.`);
         else if (k === crossAt) run('facile', 'Marche active et renforcement', easy, 'Marchez vite, puis 10 à 15 min de squats, fentes, mollets et gainage.');
         else if (specific && off === offsets[longAt] - 1) run('facile', 'Footing la veille de la longue', easy, `Facile (${walk}). Demain, vous apprenez à repartir avec des jambes déjà entamées.`);
         else run('facile', 'Footing facile', easy, `Vous pouvez discuter du début à la fin : ${walk}.`);
@@ -372,7 +381,7 @@ C.buildPlan = (goal, profile, acts, today, marks = {}) => {
     }
     if (!['Récupération', 'Affûtage', 'Semaine de course'].includes(phase) && !skipped) built++;
     const hours = r1(phase === 'Semaine de course' || sessions.length < all ? sum : target);
-    if (i === n - 1) sessions.push({ date: goal.date, kind: 'course-objectif', sport: main, title: goal.name || 'Objectif', min: Math.round(raceHours * 60), detail: backyard ? `Objectif : ${goal.loops} boucles (${String(r1(goal.km)).replace('.', ',')} km). Une boucle de 6,7 km à chaque heure pile. ${LOOP_PACE} ${FUEL}`
+    if (i === n - 1) sessions.push({ date: goal.date, kind: 'course-objectif', sport: main, title: goal.name || 'Objectif', min: Math.round(raceHours * 60), detail: backyard ? `Objectif : ${goal.loops} boucles (${fr(goal.km)} km). Une ${guide.name} à chaque heure pile. ${guide.text} ${FUEL}`
       : `${String(goal.km).replace('.', ',')} km, ${goal.ascent} m de D+. Partez prudemment.` });
     sessions.sort(byDate);
     weeks.push({ start, phase, hours, sessions });
@@ -382,8 +391,8 @@ C.buildPlan = (goal, profile, acts, today, marks = {}) => {
   if (missed && diff(missed, today) <= 28) warnings.push(`Plan ajusté : vous avez fait moins que prévu la semaine du ${missed.slice(8)}/${missed.slice(5, 7)}, la montée repart plus doucement.`);
   if (limited) warnings.push('Vous courez encore peu : la course augmente petit à petit et une partie du volume se fait à vélo, pour ménager tendons et articulations.');
   if (backyard) {
-    const left = Math.floor(diff(from, goal.date) / 7), needed = goal.loops <= 6 ? 10 : goal.loops <= 12 ? 14 : 20;
-    if (goal.loops >= 6 && left < needed) warnings.push(`Il reste ${left} semaines. Pour ${goal.loops} boucles, les coachs conseillent au moins ${needed} semaines : prenez ce nombre comme un maximum, sans vous forcer.`);
+    const left = Math.floor(diff(from, goal.date) / 7), needed = eq <= 6 ? 10 : eq <= 12 ? 14 : 20;
+    if (eq >= 6 && left < needed) warnings.push(`Il reste ${left} semaines. Pour ${goal.loops} boucles (${fr(goal.km)} km), les coachs conseillent au moins ${needed} semaines : prenez ce nombre comme un maximum, sans vous forcer.`);
     if (level && profile.longest < 60 && goal.loops > 3) warnings.push('Avec votre niveau actuel, visez d’abord 2 ou 3 boucles : vous pourrez toujours continuer si tout va bien.');
     if (level && profile.longest < 45) warnings.push('Si vous faites peu de sport, ou avez un doute (cœur, articulations), voyez un médecin avant de commencer.');
   }
