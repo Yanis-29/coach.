@@ -1,6 +1,7 @@
 # Journal des changements
 
 ## 2027-01-01
+- Hébergement sur Cloudflare Workers ; seuls les fichiers de l’appli sont publiés.
 - La boucle de l’événement fait 5 km : distances, allure, volume et conseils suivent.
 - Les objectifs déjà enregistrés sont recalculés.
 

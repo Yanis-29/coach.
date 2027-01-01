@@ -30,13 +30,28 @@ cd coach.
 npm start          # puis ouvrir http://localhost:8000
 ```
 
-Il n’y a rien à compiler. Ouvrir `index.html` à travers un serveur suffit.
+Il n’y a rien à compiler. Ouvrir `index.html` à travers un serveur suffit. Avec Node.js 22.19 ou plus : `npm ci && npm run dev` lance la même chose dans le runtime Cloudflare.
 
-### Mettre en ligne gratuitement
+## Déploiement
 
-Avec Netlify : reliez ce dépôt à un projet Netlify (branche `main`). Le fichier [`netlify.toml`](netlify.toml) règle le reste, et chaque envoi sur GitHub met le site à jour.
+### Cloudflare Workers (principal)
 
-Avec GitHub Pages : **Settings → Pages → Deploy from a branch → `main` / `(root)`**.
+L’application est servie par [Workers avec Static Assets](https://developers.cloudflare.com/workers/static-assets/), sans code serveur.
+
+1. Dans le tableau de bord Cloudflare : **Workers & Pages → Create application → GitHub**.
+2. Choisir ce dépôt. Le nom du Worker doit être `coach`, comme dans [`wrangler.jsonc`](wrangler.jsonc).
+3. Garder la commande de déploiement `npx wrangler deploy`, puis **Save and Deploy**.
+
+Ensuite, chaque push sur `main` met le site à jour. Les requêtes vers les fichiers statiques sont gratuites et illimitées.
+
+### Autres hébergeurs (secours)
+
+- **Netlify** : [`netlify.toml`](netlify.toml) règle le build. Sur l’offre gratuite, chaque déploiement de production consomme des crédits.
+- **GitHub Pages** : **Settings → Pages → Deploy from a branch → `main` / `(root)`**.
+
+## Configuration
+
+Aucune variable d’environnement ni aucun secret. Les réglages de l’événement sont dans `config.js`.
 
 ## Importer ses sorties
 
@@ -71,6 +86,8 @@ index.html        page et styles
 app.js            écrans et sauvegarde
 logic.js          calculs : plan, charge, lecture des fichiers
 config.js         réglages de cette version
+wrangler.jsonc    configuration Cloudflare
+scripts/          copie les fichiers publiés dans dist/
 manifest.webmanifest, icon-*.png   installation sur l’écran d’accueil
 tests/            tests des calculs
 docs/             notes de conception et captures
@@ -79,8 +96,9 @@ docs/             notes de conception et captures
 ## Tests
 
 ```bash
-npm install
-npm test
+npm ci
+npm test         # calculs du plan et lecture des fichiers
+npm run check    # vérifie la configuration Cloudflare sans publier
 ```
 
 Les tests n’utilisent que des données fabriquées.

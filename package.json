@@ -1,12 +1,21 @@
 {
   "name": "coach-velo-trail",
+  "version": "1.1.0",
   "private": true,
   "description": "Coach vélo, trail et backyard sur téléphone",
+  "engines": {
+    "node": ">=22.19"
+  },
   "scripts": {
     "test": "node --test tests/logic.test.js",
-    "start": "python3 -m http.server 8000"
+    "start": "python3 -m http.server 8000",
+    "build": "node scripts/build.mjs",
+    "dev": "wrangler dev",
+    "check": "wrangler deploy --dry-run",
+    "deploy": "wrangler deploy"
   },
   "devDependencies": {
-    "jszip": "3.10.1"
+    "jszip": "3.10.1",
+    "wrangler": "4.177.0"
   }
 }
