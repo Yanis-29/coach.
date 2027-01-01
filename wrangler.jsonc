@@ -2,10 +2,17 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "coach",
   "compatibility_date": "2026-12-31",
-  "build": { "command": "npm run build" },
-  "assets": { "directory": "./dist" },
+  "build": {
+    "command": "npm run build"
+  },
+  "assets": {
+    "directory": "./dist"
+  },
   "workers_dev": true,
   "preview_urls": true,
   "previews": {},
-  "observability": { "enabled": true }
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true
+  }
 }
