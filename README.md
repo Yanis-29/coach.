@@ -106,7 +106,7 @@ Les tests n’utilisent que des données fabriquées.
 ## Sécurité et confidentialité
 
 - Les sorties et les réglages restent dans le navigateur (ou dans le stockage local du conteneur d’exécution quand il est fourni). L’application n’envoie pas les fichiers d’activité vers une API de coaching.
-- Les imports sont limités à 50 Mo par fichier de données, 100 Mo par archive, 250 Mo de contenu cumulé, 5 000 entrées et 4 niveaux d’archives imbriquées.
+- Aucune limite de taille n’est imposée aux fichiers ni aux archives d’activité pour ne pas bloquer les exports Garmin/Strava. Des garde-fous structurels conservent une limite de 5 000 entrées et 4 niveaux d’archives imbriquées. Les très grosses archives peuvent toutefois demander davantage de mémoire au navigateur.
 - Les fichiers `.fit`, `.gpx`, `.csv`, `.zip` et les sauvegardes personnelles sont ignorés par Git grâce au `.gitignore`.
 - Le fichier `_headers` ajoute des en-têtes HTTP de protection sur les déploiements Netlify compatibles.
 - L’application n’a pas de compte ni d’authentification : les données du navigateur sont accessibles à toute personne utilisant ce même profil Windows/navigateur.
