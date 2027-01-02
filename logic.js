@@ -170,6 +170,8 @@ C.raceHours = (goal, vo2) => {
   return effort / (v / 3.5 * f);
 };
 
+C.LOOP_CHOICES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 18, 24];
+C.loops = n => `${n} boucle${n > 1 ? 's' : ''}`;
 C.LOOP = 6.706; // km, boucle standard ; un événement peut en choisir une autre (goal.km / goal.loops)
 // Compte à rebours de l'événement ; après le départ, la boucle en cours (une par heure).
 C.countdown = (start, end, now) => {
@@ -318,7 +320,7 @@ C.buildPlan = (goal, profile, acts, today, marks = {}) => {
       const specific = phase === 'Développement' || phase === 'Spécifique';
       // Mini-backyard une semaine sur deux, la plus grosse juste avant l'affûtage.
       const practice = specific && (m - 1 - i) % 2 === 0
-        ? Math.min(Math.floor(Math.min(reach, total * 0.7) / guide.lo), clamp(Math.ceil(goal.loops / 2), 2, 6)) - (i < m - 1 ? 1 : 0) : 0;
+        ? Math.min(Math.floor(Math.min(reach, total * 0.7) / guide.lo), clamp(Math.ceil(goal.loops / 2), 2, 6), goal.loops) - (i < m - 1 ? 1 : 0) : 0;
       const long = practice >= 2 ? practice * 60 : Math.max(40, Math.min(total * 0.5, reach, longCap));
       const hard = Math.min(long, clamp(total * 0.2, 30, 60)), easy = Math.min(long, clamp((total - long - hard) / (days - 2), 25, 90));
       const walk = level && profile.longest < 40 && longestRun <= 30 ? '1 min de course, 2 min de marche (puis davantage de course quand c’est facile)' : longestRun < 45 ? '4 min de course, 1 min de marche' : longestRun < 90 ? '8 min de course, 2 min de marche' : 'courez, et marchez les côtes';
@@ -381,7 +383,7 @@ C.buildPlan = (goal, profile, acts, today, marks = {}) => {
     }
     if (!['Récupération', 'Affûtage', 'Semaine de course'].includes(phase) && !skipped) built++;
     const hours = r1(phase === 'Semaine de course' || sessions.length < all ? sum : target);
-    if (i === n - 1) sessions.push({ date: goal.date, kind: 'course-objectif', sport: main, title: goal.name || 'Objectif', min: Math.round(raceHours * 60), detail: backyard ? `Objectif : ${goal.loops} boucles (${fr(goal.km)} km). Une ${guide.name} à chaque heure pile. ${guide.text} ${FUEL}`
+    if (i === n - 1) sessions.push({ date: goal.date, kind: 'course-objectif', sport: main, title: goal.name || 'Objectif', min: Math.round(raceHours * 60), detail: backyard ? `Objectif : ${C.loops(goal.loops)} (${fr(goal.km)} km). Une ${guide.name} à chaque heure pile. ${guide.text} ${FUEL}`
       : `${String(goal.km).replace('.', ',')} km, ${goal.ascent} m de D+. Partez prudemment.` });
     sessions.sort(byDate);
     weeks.push({ start, phase, hours, sessions });

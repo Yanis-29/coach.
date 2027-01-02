@@ -16,7 +16,7 @@ const sportName = { velo: 'Vélo', course: 'Course et trail', autre: 'Autre' };
 const empty = () => ({ goal: null, profile: {}, vo2: [], acts: [], tracks: [], marks: {} });
 
 let data = empty(), store = null, canSave = false, notice = '';
-let openKey = null, confirmRm = null, tab = 'jour', weekSel = null, filter = 'tous', shown = 30, confirmErase = false, draft = {};
+let later = false, openKey = null, confirmRm = null, tab = 'jour', weekSel = null, filter = 'tous', shown = 30, confirmErase = false, draft = {};
 
 /* ---------- Sauvegarde ---------- */
 const within = (p, ms = 10000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('délai')), ms))]);
@@ -158,12 +158,16 @@ function countdownBody() {
 const eventCard = line => `<div class="card hero"><span class="muted">${esc(EVENT.label)}</span><h2>${esc(EVENT.name)}</h2><div id="countdown">${countdownBody()}</div><p>${line}</p></div>`;
 const LOOP_LINE = `Une ${GUIDE.name} à chaque heure pile.`;
 if (EVENT) setInterval(() => { const el = document.getElementById('countdown'); if (el) el.innerHTML = countdownBody(); }, 1000);
+// À la première ouverture : le compte à rebours et un seul geste à faire.
+const eventStart = () => `${eventCard(LOOP_LINE)}
+  <button class="primary" data-go="objectif">Créer ma Backyard</button>
+  <button data-act="later">Créer mon entraînement plus tard</button>`;
 const eventWelcome = () => {
   return `${eventCard(LOOP_LINE + ' Préparez-la à votre niveau.')}
   <div class="card"><h2>En 3 étapes</h2><ol class="steps"><li><b>Vos boucles</b><span class="muted">Combien vous en visez, et vos jours libres.</span></li><li><b>Votre niveau</b><span class="muted">Deux questions, ou vos sorties Strava ou Garmin.</span></li><li><b>Vos séances</b><span class="muted">Dites si vous les avez faites, ou déplacez-les.</span></li></ol>
-  <button class="primary" data-go="objectif">Préparer mon backyard</button><button data-go="sorties">J’ai des sorties Strava ou Garmin</button></div>`;
+  <button class="primary" data-go="objectif">Créer ma Backyard</button><button data-go="sorties">J’ai des sorties Strava ou Garmin</button></div>`;
 };
-const welcome = () => EVENT ? eventWelcome() : `<div class="card hero"><h2>Bienvenue</h2><p>Un plan d’entraînement vélo ou trail, jusqu’au jour de votre course.</p></div>
+const welcome = () => EVENT ? (later ? eventWelcome() : eventStart()) : `<div class="card hero"><h2>Bienvenue</h2><p>Un plan d’entraînement vélo ou trail, jusqu’au jour de votre course.</p></div>
   <div class="card"><h2>En 3 étapes</h2><ol class="steps"><li><b>Votre objectif</b><span class="muted">Date, distance, dénivelé et jours libres.</span></li><li><b>Vos sorties Strava ou Garmin</b><span class="muted">Facultatif : le plan part alors de votre niveau.</span></li><li><b>Vos séances</b><span class="muted">Dites si vous les avez faites, ou déplacez-les.</span></li></ol>
   <button class="primary" data-go="objectif">Commencer</button><button data-act="example">Voir un exemple</button></div>`;
 
@@ -192,14 +196,15 @@ function jour() {
   const v = view(), t = today(), g = v.goal;
   if (isNew() && !isDemo()) return welcome();
   const mine = Boolean(EVENT && g && g.sport === 'backyard' && g.date === EVENT.date); // l'objectif est l'événement
-  let h = EVENT ? eventCard(mine ? `Votre objectif : ${g.loops} boucles, soit ${num(g.km)} km.` : LOOP_LINE) : '';
+  let h = EVENT ? eventCard(mine ? `Votre objectif : ${C.loops(g.loops)}, soit ${num(g.km)} km.` : LOOP_LINE) : '';
+  if (mine && !window.claude) h += '<button data-act="share">Partager ma Backyard</button>'; // sur claude.ai, le lien ne mènerait pas ici
   if (!g) h += `<div class="card"><h2>Définissez votre objectif</h2><p>Course ou défi, date, distance et dénivelé : le plan se construit ensuite.</p><button class="primary" data-go="objectif">Définir mon objectif</button></div>`;
   else {
     const left = C.diff(t, g.date);
     const plan = left > 0 ? planOf(v) : null;
     if (!mine) h += `<div class="card hero"><span class="muted">${esc(g.name || 'Mon objectif')} · ${date(g.date, { day: 'numeric', month: 'long', year: 'numeric' })}</span>
       <div class="big">${left > 0 ? 'J-' + left : left === 0 ? 'Jour J' : 'Terminé'}</div>
-      <span>${g.sport === 'backyard' ? `${g.loops} boucles de ${num(LOOP)} km · ${num(g.km)} km · une boucle par heure` : `${num(g.km)} km · ${num(g.ascent)} m D+${plan?.raceHours ? ` · environ ${dur(plan.raceHours * 60)} (estimation grossière)` : ''}`}</span></div>`;
+      <span>${g.sport === 'backyard' ? `${C.loops(g.loops)} de ${num(LOOP)} km · ${num(g.km)} km · une boucle par heure` : `${num(g.km)} km · ${num(g.ascent)} m D+${plan?.raceHours ? ` · environ ${dur(plan.raceHours * 60)} (estimation grossière)` : ''}`}</span></div>`;
     if (left === 0) h += `<div class="card"><h2>C’est aujourd’hui</h2><p>Partez prudemment, mangez et buvez tôt. Bonne course.</p></div>`;
     else if (left < 0) h += mine && eventState().state === 'running' ? '' : `<div class="card"><p>Cet objectif est passé.</p><button class="primary" data-go="objectif">Choisir le prochain</button></div>`;
     else if (plan.error) h += `<div class="note">${esc(plan.error)}</div>`;
@@ -327,7 +332,7 @@ function objectif() {
   const level = !unknown ? '' : (sport === 'velo' ? '' : pick('longest', 'Votre plus longue course récente, marche comprise', p.longest, [[0, 'Je ne cours pas encore'], [20, 'Environ 20 min'], [40, 'Environ 40 min'], [60, 'Environ 1 h'], [90, 'Environ 1 h 30'], [120, 'Environ 2 h'], [180, '3 h ou plus']]))
     + pick('weekly', 'Sport par semaine en ce moment', p.weekly, [[0, 'Rien pour le moment'], [1, 'Environ 1 h'], [2, 'Environ 2 h'], [3, 'Environ 3 h'], [5, 'Environ 5 h'], [7, '7 h ou plus']])
     + '<p class="muted">Vous avez Strava ou Garmin ? <button type="button" data-go="sorties">Importer mes sorties</button></p>';
-  const size = backyard ? pick('loops', 'Nombre de boucles visé', g.loops, [3, 4, 6, 8, 12, 18, 24].map(n => [n, `${n} boucles, ${num(Math.round(n * LOOP))} km`]))
+  const size = backyard ? pick('loops', 'Nombre de boucles visé', g.loops, C.LOOP_CHOICES.map(n => [n, `${C.loops(n)}, ${num(Math.round(n * LOOP))} km`]))
     + `<p class="muted">${LOOP_LINE} Pour une première fois, 3 ou 4 boucles sont déjà une belle réussite.</p>`
     : `<div class="grid2"><label>Distance (km)<input id="km" type="number" inputmode="decimal" step="any" min="1" max="1000" required value="${val('km', g.km)}"></label>
     <label>Dénivelé (m D+)<input id="ascent" type="number" inputmode="numeric" step="any" min="0" max="30000" required value="${val('ascent', g.ascent)}"></label></div>`;
@@ -341,7 +346,7 @@ function objectif() {
     ${size}${level}
     <fieldset><legend>Jours d’entraînement (3 à 6)</legend><div class="wd">${names.map((n, i) => `<label><input type="checkbox" id="wd${i}" aria-label="${n}" ${(draft['wd' + i] ?? chosen.includes(i)) ? 'checked' : ''}><span>${n.slice(0, 3)}</span></label>`).join('')}</div></fieldset>
     <p class="muted">La sortie longue tombe sur le dernier jour coché.${usual.length ? ` Vous sortez surtout le ${usual.join(', le ')}.` : ''}</p>
-    <button class="primary" ${off}>${g.date ? 'Mettre à jour mon plan' : 'Créer mon plan'}</button></form>
+    <button class="primary" ${off}>${g.date ? 'Mettre à jour mon plan' : backyard ? 'Créer ma Backyard' : 'Créer mon plan'}</button></form>
     <form class="card" id="profile"><h2>2. Mon profil (facultatif)</h2>
     <div class="grid2"><label>VO2max<input id="vo2max" type="number" inputmode="decimal" step="any" min="20" max="95" value="${val('vo2max', p.vo2max)}"></label>
     <label>FC max (facultatif)<input id="hrMax" type="number" inputmode="numeric" min="120" max="230" value="${val('hrMax', p.hrMax)}"></label></div>
@@ -384,6 +389,14 @@ function setMark(key, change, message) {
   if (Object.keys(m).length) marks[key] = m; else delete marks[key];
   data.marks = marks; save(); render(); toast(message);
 }
+// Le lien mène à une page de présentation (partage/N), créée par scripts/build.mjs.
+async function share() {
+  const g = data.goal, url = new URL(`partage/${g.loops}?j=${g.days}`, location.href).href;
+  try {
+    if (navigator.share) await navigator.share({ title: 'Ma Backyard', text: `Ma Backyard : ${C.loops(g.loops)}, ${num(g.km)} km`, url });
+    else { await navigator.clipboard.writeText(url); toast('Lien copié.'); }
+  } catch (e) { if (e.name !== 'AbortError') toast(url); }
+}
 document.querySelector('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { weekSel = null; go(b.dataset.tab); } });
 main.addEventListener('click', e => {
   const sum = e.target.closest('summary');
@@ -392,6 +405,8 @@ main.addEventListener('click', e => {
   if (!b) return;
   const d = b.dataset;
   if (d.go) go(d.go);
+  else if (d.act === 'later') { later = true; render(); scrollTo(0, 0); }
+  else if (d.act === 'share') share();
   else if (d.week) { weekSel = +d.week; render(); }
   else if (d.mark !== undefined) setMark(d.s, { status: d.mark }, { faite: 'Séance notée faite.', pasfaite: 'Séance notée pas faite.', annulee: 'Séance annulée.', '': 'C’est revenu comme avant.' }[d.mark]);
   else if (d.act === 'example') { example = true; render(); scrollTo(0, 0); }

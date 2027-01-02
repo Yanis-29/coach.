@@ -1,5 +1,6 @@
 // Copie dans dist/ les seuls fichiers à publier (ni tests, ni documentation).
 import { copyFile, mkdir, rm } from "node:fs/promises";
+import { buildShare } from "./share.mjs";
 
 const files = [
   "index.html", "app.js", "logic.js", "config.js", "manifest.webmanifest",
@@ -9,4 +10,5 @@ const files = [
 await rm("dist", { recursive: true, force: true });
 await mkdir("dist");
 await Promise.all(files.map(file => copyFile(file, `dist/${file}`)));
+await buildShare();
 console.log(`${files.length} fichiers copiés dans dist/.`);

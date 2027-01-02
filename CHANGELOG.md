@@ -1,5 +1,10 @@
 # Journal des changements
 
+## 2027-01-02
+- Nombre de boucles : tous les choix de 1 à 10, puis 12, 18 et 24.
+- Partage de « ma Backyard » par lien, avec image et courte présentation.
+- Accueil : compte à rebours et création directe, ou « plus tard ».
+
 ## 2027-01-01
 - Hébergement sur Cloudflare Workers ; seuls les fichiers de l’appli sont publiés.
 - La boucle de l’événement fait 5 km : distances, allure, volume et conseils suivent.

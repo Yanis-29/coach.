@@ -403,3 +403,18 @@ test('boucle de 5 km : distances, allure et volume suivent', () => {
   assert.ok(total(five) < total(std), `${total(five)} >= ${total(std)}`);
   assert.match(std.weeks.at(-1).sessions.at(-1).detail, /6,7 km.*50 à 55 min.*7:30 à 8:10\/km/s);
 });
+test('boucles : chaque nombre de 1 à 10 donne un plan cohérent', () => {
+  for (let n = 1; n <= 10; n++) assert.ok(C.LOOP_CHOICES.includes(n), `choix ${n} absent`);
+  assert.deepEqual(C.LOOP_CHOICES.slice(10), [12, 18, 24]);
+  for (const n of C.LOOP_CHOICES) {
+    const goal = { sport: 'backyard', name: 'Backyard', date: '2027-02-27', loops: n, km: n * 5, ascent: 0, days: 4, weekdays: [1, 3, 5, 6], start: '2027-01-02' };
+    const plan = C.buildPlan(goal, { longest: 120, weekly: 7 }, [], '2027-01-02');
+    const all = plan.weeks.flatMap(w => w.sessions);
+    assert.match(all.at(-1).detail, new RegExp(`${n} boucle${n > 1 ? 's' : ''} \\(${n * 5} km\\)`));
+    for (const s of all) {
+      assert.ok(s.min > 0, `${n} boucles : durée ${s.min}`);
+      const mini = s.title.match(/Mini-backyard : (\d+)/);
+      if (mini) assert.ok(+mini[1] <= n, `${n} boucles : mini-backyard de ${mini[1]}`);
+    }
+  }
+});
