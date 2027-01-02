@@ -510,26 +510,64 @@ C.parseFit = buffer => {
   return { activity, track };
 };
 
-// Déplie un ZIP (export Garmin complet), y compris les ZIP qu'il contient.
+// Déplie les exports Strava/Garmin avec des limites contre les archives démesurées.
+const MAX_IMPORT_FILE_BYTES = 50 * 1024 * 1024;
+const MAX_IMPORT_ARCHIVE_BYTES = 100 * 1024 * 1024;
+const MAX_IMPORT_TOTAL_BYTES = 250 * 1024 * 1024;
+const MAX_IMPORT_ENTRIES = 5000;
+const MAX_IMPORT_DEPTH = 4;
 const gunzip = async bytes => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-C.expand = async function* (name, bytes, JSZip) {
+C.expand = async function* (name, bytes, JSZip, budget = { entries: 0, expandedBytes: 0 }, depth = 0) {
+  if (!(bytes instanceof Uint8Array)) bytes = new Uint8Array(bytes || 0);
+  const isArchive = /\.(zip|gz)$/i.test(name);
+  if (bytes.byteLength > (isArchive ? MAX_IMPORT_ARCHIVE_BYTES : MAX_IMPORT_FILE_BYTES)) {
+    throw new Error('Fichier trop volumineux : limite de ' + Math.round((isArchive ? MAX_IMPORT_ARCHIVE_BYTES : MAX_IMPORT_FILE_BYTES) / 1024 / 1024) + ' Mo.');
+  }
+  if (depth > MAX_IMPORT_DEPTH) throw new Error('Trop d’archives imbriquées (4 niveaux maximum).');
+  budget.entries++;
+  budget.expandedBytes += bytes.byteLength;
+  if (budget.entries > MAX_IMPORT_ENTRIES) throw new Error('Archive trop complexe : 5 000 fichiers maximum.');
+  if (budget.expandedBytes > MAX_IMPORT_TOTAL_BYTES) throw new Error('Import trop volumineux : limite cumulée de 250 Mo.');
+
   if (bytes[0] === 0x1F && bytes[1] === 0x8B) {
     if (typeof DecompressionStream === 'undefined') throw new Error('Ce téléphone n’ouvre pas les fichiers .gz : mettez-le à jour, ou importez des GPX.');
-    yield* C.expand(name.replace(/\.gz$/i, ''), await gunzip(bytes), JSZip);
+    const expanded = await gunzip(bytes);
+    if (expanded.byteLength > MAX_IMPORT_FILE_BYTES) throw new Error('Fichier décompressé trop volumineux (50 Mo maximum).');
+    yield* C.expand(name.replace(/\.gz$/i, ''), expanded, JSZip, budget, depth + 1);
     return;
   }
   if (!(bytes[0] === 0x50 && bytes[1] === 0x4B)) { yield { name, bytes }; return; }
   if (!JSZip) throw new Error('La lecture des ZIP n’a pas pu se charger. Vérifiez le réseau et rouvrez la page.');
+  if (depth >= MAX_IMPORT_DEPTH) throw new Error('Trop d’archives imbriquées (4 niveaux maximum).');
+
   const zip = await JSZip.loadAsync(bytes);
   const entries = Object.values(zip.files).filter(e => !e.dir);
+  if (entries.length + budget.entries > MAX_IMPORT_ENTRIES) throw new Error('Archive trop complexe : 5 000 fichiers maximum.');
+
+  const declaredBytes = entries.reduce((sum, entry) => sum + Math.max(0, Number(entry._data?.uncompressedSize) || 0), 0);
+  if (declaredBytes > MAX_IMPORT_TOTAL_BYTES || budget.expandedBytes + declaredBytes > MAX_IMPORT_TOTAL_BYTES) {
+    throw new Error('Archive trop volumineuse après décompression (250 Mo maximum).');
+  }
+  for (const entry of entries) {
+    const size = Math.max(0, Number(entry._data?.uncompressedSize) || 0);
+    if (size > MAX_IMPORT_FILE_BYTES) throw new Error('Un fichier de l’archive dépasse 50 Mo.');
+  }
+
   // Archive Strava : activities.csv résume tout. Lire aussi ses fichiers créerait des doublons et de faux tracés.
   const table = entries.find(e => /(^|\/)activities\.csv$/.test(e.name));
   if (table) {
     const data = await table.async('uint8array');
+    if (data.byteLength > MAX_IMPORT_FILE_BYTES) throw new Error('Le fichier activities.csv dépasse 50 Mo.');
+    budget.entries++;
+    budget.expandedBytes += data.byteLength;
+    if (budget.entries > MAX_IMPORT_ENTRIES || budget.expandedBytes > MAX_IMPORT_TOTAL_BYTES) throw new Error('Import trop volumineux.');
     if (C.parseStravaCsv(new TextDecoder().decode(data))) { yield { name: 'activities.csv', bytes: data }; return; }
   }
   for (const entry of entries) {
-    if (/\.(fit|gpx|csv|zip)(\.gz)?$/i.test(entry.name)) yield* C.expand(entry.name.split('/').pop(), await entry.async('uint8array'), JSZip);
+    if (/\.(fit|gpx|csv|zip)(\.gz)?$/i.test(entry.name)) {
+      const fileBytes = await entry.async('uint8array');
+      yield* C.expand(entry.name.split('/').pop(), fileBytes, JSZip, budget, depth + 1);
+    }
   }
 };
 
