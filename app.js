@@ -485,15 +485,9 @@ main.addEventListener('change', async e => {
   if (input.type !== 'file' || !canSave || busy) return;
   const files = [...input.files], messages = [];
   let added = 0, read = 0, skipped = 0;
-  const importBudget = { entries: 0, expandedBytes: 0 };
+  const importBudget = { entries: 0 };
   busy = true; input.disabled = true;
   for (const file of files) {
-    const archive = /\.(zip|gz)$/i.test(file.name);
-    const maxSize = (archive ? 100 : 50) * 1024 * 1024;
-    if (file.size > maxSize) {
-      messages.push(file.name + ' : fichier trop volumineux (' + (archive ? '100' : '50') + ' Mo maximum).');
-      continue;
-    }
     try {
       for await (const { name, bytes } of C.expand(file.name, new Uint8Array(await file.arrayBuffer()), window.JSZip, importBudget)) {
         if (++read % 10 === 0) { sync.textContent = `Lecture : ${read} fichiers…`; await new Promise(r => setTimeout(r)); }
