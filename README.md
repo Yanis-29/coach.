@@ -103,6 +103,14 @@ npm run check    # vérifie la configuration Cloudflare sans publier
 
 Les tests n’utilisent que des données fabriquées.
 
+## Sécurité et confidentialité
+
+- Les sorties et les réglages restent dans le navigateur (ou dans le stockage local du conteneur d’exécution quand il est fourni). L’application n’envoie pas les fichiers d’activité vers une API de coaching.
+- Les imports sont limités à 50 Mo par fichier de données, 100 Mo par archive, 250 Mo de contenu cumulé, 5 000 entrées et 4 niveaux d’archives imbriquées.
+- Les fichiers `.fit`, `.gpx`, `.csv`, `.zip` et les sauvegardes personnelles sont ignorés par Git grâce au `.gitignore`.
+- Le fichier `_headers` ajoute des en-têtes HTTP de protection sur les déploiements Netlify compatibles.
+- L’application n’a pas de compte ni d’authentification : les données du navigateur sont accessibles à toute personne utilisant ce même profil Windows/navigateur.
+
 ## Vie privée
 
 Les sorties et les réglages sont enregistrés dans le navigateur, sur l’appareil. La page télécharge seulement ses polices (Google Fonts) et la bibliothèque [JSZip](https://stuk.github.io/jszip/) (cdnjs).
